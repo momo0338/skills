@@ -224,6 +224,24 @@ REQUIRED = ['source_url', 'publisher', 'company', 'line_dir', 'brand', 'deadline
             'audience', 'positions', 'locations', 'apply', 'title', 'digest',
             'highlight_items', 'grid', 'body_imgs', 'raw_evidence']
 
+# 2026-11-21（朱总定）：deadline 允许「原文写明的滚动/无固定截止」表述。
+# 这类是原文事实（招满即止/尽快投递等），不是脑补，不应被 FATAL 挡下；
+# 但⛔ 仍严禁无出处自行推演具体日期（防编造的红线不变）。
+ROLLING_DEADLINE_KEYS = (
+    '招满即止', '额满即止', '招满为止', '额满为止', '招满即停',
+    '长期有效', '长期招聘', '常年招聘', '滚动招聘', '滚动招录',
+    '随时投递', '尽快投递', '尽早投递', '即日起投递', '先到先得', '先投先得',
+)
+
+def _deadline_is_valid(v):
+    """三种合规写法：① 含年份的具体日期 ② 公告未披露 ③ 原文滚动截止表述。"""
+    s = str(v).strip()
+    if s == '公告未披露':
+        return True
+    if re.search(r'20\d{2}', s):          # 含年份的具体日期
+        return True
+    return any(k in s for k in ROLLING_DEADLINE_KEYS)
+
 def cmd_facts_check(args):
     f = json.load(open(args.facts))
     miss = [k for k in REQUIRED if k not in f or f[k] in (None, '', [])]
@@ -244,8 +262,16 @@ def cmd_facts_check(args):
         for bad in ['最高', '最多', '第一', '唯一', '正式编制', '直签', '落户', '食堂']:
             if bad in it and bad not in f['raw_evidence']:
                 sys.exit(f"[FATAL] 划重点含敏感词「{bad}」且 raw_evidence 无出处：{it[:50]}")
-    if f['deadline'] not in ('公告未披露',) and not re.search(r'20\d{2}', str(f['deadline'])):
-        sys.exit(f"[FATAL] deadline 非常规格式（用 2026-11-13 或 '公告未披露'）：{f['deadline']}")
+    if not _deadline_is_valid(f['deadline']):
+        sys.exit(
+            f"[FATAL] deadline 格式不合规：{f['deadline']}\n"
+            f"  允许三种：① 含年份的具体日期（如 2026-11-13）；② '公告未披露'；"
+            f"③ 原文写明的滚动/无固定截止表述（如 招满即止/额满即止/尽快投递/长期有效/滚动招聘/常年招聘/先到先得/即日起投递）。\n"
+            f"  ⛔ 仍严禁无出处推演具体日期。"
+        )
+    _dl = str(f['deadline']).strip()
+    if _dl != '公告未披露' and not re.search(r'20\d{2}', _dl) and _dl not in str(f.get('raw_evidence', '')):
+        print(f"[facts-check] ⚠️ deadline「{_dl}」未在 raw_evidence 原文摘录中出现，请确认是原文表述、非自行归纳")
     # 扫码投递卡约定（朱总 2026-11-05 定）：原文有二维码投递渠道时，须把 QR 抽出来独立成卡放进投递板块
     has_qr = bool(f.get('qr_card')) or any(s.get('qr_card') for s in f.get('sections', []))
     hay = ' '.join([str(f.get('apply', '')), str(f.get('positions', ''))] +
@@ -257,12 +283,24 @@ def cmd_facts_check(args):
     # 教训：r33 中济通篇 source_note 改了 12 次，每次都是折词/孤字，
     # 单篇吃掉约 8 分钟。根因是写太长（>60 字）+ 塞了完整 URL。
     sn = str(f.get('source_note') or '')
-    if len(sn) > 60:
-        print(f"[facts-check] ⚠️ source_note {len(sn)} 字，超过 60 —— "
-              f"过长极易在 375px 折出「转/发」「整/理」这类孤字，建议压到 50 字内再 gen")
-    if re.search(r'https?://\S{12,}', sn):
-        print("[facts-check] ⚠️ source_note 含长 URL —— 长网址必然折行断词，"
-              "建议只留域名或不写，完整地址放正文表格")
+    # 2026-11-17 根治折词：专有名词须用 ⟦⟧ 锁定（gen 转 nowrap），
+    # 不再靠"写短"猜断点——实测同一宽度参数会误判成功例、漏判失败例。
+    _sn_mod = find_skill_file('job-poster-write', 'scripts/wx_source_note_check.py')
+    if _sn_mod:
+        sys.path.insert(0, os.path.dirname(_sn_mod))
+        from wx_source_note_check import check_note, plain
+        _sn_ok, _sn_issues = check_note(sn)
+        if _sn_ok:
+            print(f"[facts-check] ✅ source_note 结构合规（{len(plain(sn))} 字，专有名词已用 ⟦⟧ 锁定）")
+        else:
+            for _it in _sn_issues:
+                print(f"[facts-check] ⚠️ source_note：{_it}")
+            print("[facts-check] 💡 用 wx_source_note_check.py make 生成安全版；或直接检查是否漏包 ⟦⟧")
+    else:  # 回落旧版纯长度校验
+        if len(sn) > 60:
+            print(f"[facts-check] ⚠️ source_note {len(sn)} 字，超过 60，建议压到 50 字内")
+        if re.search(r'https?://\S{12,}', sn):
+            print("[facts-check] ⚠️ source_note 含长 URL")
     print(f"[facts-check] ✅ 全部通过（title {len(f['title'])} / digest {len(f['digest'])} / 划重点 {len(f['highlight_items'])} 条）")
 
 # ─────────────────────────── gen ───────────────────────────
@@ -352,7 +390,19 @@ def cmd_gen(args):
         h += '</section>'
     cta_html = L.cta()
     h += cta_html
-    h += L.note(f['source_note'])
+    # 2026-11-17：source_note 里 ⟦词⟧ 转 nowrap span，专有名词永不被折行劈开
+    # （根治反复试版：实测宽度预测不可靠，改为结构约束）
+    _sn = f['source_note']
+    if '⟦' in _sn:
+        _sn_check = find_skill_file('job-poster-write', 'scripts/wx_source_note_check.py')
+        if _sn_check:
+            sys.path.insert(0, os.path.dirname(_sn_check))
+            from wx_source_note_check import render_note
+            _sn = render_note(_sn)
+        else:
+            _sn = re.sub(r'⟦([^⟧]+)⟧', r'<span style="white-space:nowrap">\1</span>', _sn)
+        print('[gen] source_note ⟦⟧ 已转 nowrap span')
+    h += L.note(_sn)
     h += ''.join(L.doc_close())
     full = h
     o, c = full.count('<section'), full.count('</section>')
@@ -365,6 +415,47 @@ def cmd_gen(args):
     open(out, 'w', encoding='utf-8').write(full)
     print(f"[gen] OK {out}\n[gen] section {o}/{c} | <strong> {full.count('<strong>')} | {round(len(full)/1048576,2)}MB")
     _run_cell_wrap_check(args.facts)
+    # 2026-11-17：真实排版孤字门禁（替代纯估算）。默认 WARN，--strict 才阻断。
+    _run_table_probe(out, strict=getattr(args, 'strict', False))
+
+
+def _run_table_probe(html_path, strict=False):
+    """gen 后用 Playwright 真实排版探测孤字（另一个 AI 13:05 落地的工具）。
+
+    背景：wx_cell_wrap_check 是字数估算、命中率仅 2/3；实测今日 27 篇有 5 篇
+    漏网孤字（其中 5/7 处来自四宫格小字），纯目检会漏。这里把 probe 接进
+    流水线，让「记得手跑」变成「出稿即报」。
+
+    默认只报警不阻断：中工国际等篇剩 1~2 处收尾字（「业」「等」）属可接受，
+    硬门禁会挡住这类已定稿。--strict 用于需要零孤字的场合。
+    """
+    script = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'wx_table_probe.py')
+    if not os.path.exists(script):
+        return
+    try:
+        r = subprocess.run([sys.executable, script, html_path, '--json'],
+                           capture_output=True, text=True, timeout=60)
+        if r.returncode not in (0, 1) or not (r.stdout or '').strip():
+            print(f'[gen] 真实排版探测跳过（probe 异常 rc={r.returncode}）')
+            return
+        data = json.loads(r.stdout)
+    except Exception as e:
+        print(f'[gen] 真实排版探测跳过：{e}')
+        return
+    orph = [d for d in data if d.get('orphan')]
+    if not orph:
+        print('[gen] 真实排版探测：✅ 零孤字')
+        return
+    print(f'[gen] 真实排版探测：⛔ {len(orph)} 处孤字（375px 实际渲染）')
+    for d in orph:
+        loc = ('四宫格' if d.get('table') == 1 and d.get('row') == 1 else
+               f"表{d.get('table')}行{d.get('row')}列{d.get('col')}")
+        print(f"    ⛔ {loc} 每行{d.get('per_line')} 「{d.get('text')}」")
+    if strict:
+        print('[gen] --strict：孤字未清零，阻断')
+        sys.exit(2)
+    print('[gen] 提示：四宫格小字建议 ≤6 字（7 字实测必出孤字）；'
+          '其余格见 SKILL ⑤-e2 列宽结论。默认仅报警，--strict 才阻断。')
 
 
 def _run_cell_wrap_check(facts_path):
@@ -476,8 +567,50 @@ def cmd_cover(args):
         line_dir = line_dir or '.'
 
     im = Image.open(src).convert('RGB')
-    if getattr(args, 'auto', False):
-        # 自动模式：OCR 定位标题块 → 装得下就直裁，装不下就「完整标题 + 模糊背景」合成
+    if getattr(args, 'probe', False):
+        # 2026-11-17 新增：像素行直方图定位（不依赖 OCR，艺术字也能定位）
+        # 注意：仅适用「标题条海报」；主视觉海报（封面取车/产品图）需人工定窗
+        _probe = find_skill_file('job-poster-write', 'scripts/wx_cover_probe.py')
+        if not _probe:
+            sys.exit('[FATAL] 找不到 wx_cover_probe.py')
+        sys.path.insert(0, os.path.dirname(_probe))
+        from wx_cover_probe import analyze, blocks, ANTIALIAS_PAD
+        probe_h = min(getattr(args, 'probe_h', 1400), im.height)
+        rows, bg_lum, label = analyze(im, probe_h)
+        bs = blocks(rows)
+        if not bs:
+            print('[cover] ⚠️ probe 未探到字块，回落固定裁切')
+            crop = im.crop((0, 0, im.width, min(460, im.height))).resize((900, 383), Image.LANCZOS)
+        else:
+            need = round(im.width / TARGET_RATIO) if 'TARGET_RATIO' in globals() else round(im.width / 2.35)
+            gap_limit = max(60, int(need * 0.22))
+            title_bs = [bs[0]]
+            for a0, b0 in zip(bs, bs[1:]):
+                if b0[0] - a0[1] > gap_limit:
+                    break
+                title_bs.append(b0)
+            top = title_bs[0][0]
+            bot = max(x[1] for x in title_bs) + ANTIALIAS_PAD
+            h = bot - top
+            y0 = max(0, top - max(18, int(need * 0.12)))
+            print(f'[cover] probe 底色{bg_lum:.0f}({label}) 标题区y{top}~{bot} 高{h} 窗口{need}')
+            if h <= need * 1.6:
+                # 标题区不算太高：整块裁下再压到 900x383（宁可轻微纵压，字绝不被切）
+                _chg = (1 - need / max(h, 1)) * 100
+                crop = im.crop((0, max(0, top - 6), im.width, bot)).resize((900, 383), Image.LANCZOS)
+                print(f'[cover] probe → 直裁' + (f'（纵压{_chg:.0f}%）' if _chg > 1 else ''))
+            else:
+                # 标题区极高（>1.6×窗口）：模糊铺底 + 居中实图，保标题原比例
+                from PIL import ImageFilter, ImageEnhance
+                bg = im.crop((0, top, im.width, bot)).resize((900, 383), Image.LANCZOS).filter(ImageFilter.GaussianBlur(60))
+                bg = ImageEnhance.Brightness(bg).enhance(1.08)
+                fw = round(im.width * 383 / h)
+                fg = im.crop((0, top, im.width, bot)).resize((fw, 383), Image.LANCZOS)
+                bg.paste(fg, ((900 - fw) // 2, 0))
+                crop = bg
+                print(f'[cover] probe → 模糊铺底({fw}px 居中，标题区过高{h}px)')
+    elif getattr(args, 'auto', False):
+        # 旧自动模式：OCR 定位（艺术字会失败，已由 --probe 取代，保留兼容）
         auto_h = _auto_cover_box(im)
         if auto_h is None:
             print('[cover] ⚠️ 自动定位失败，回落固定裁切 0~460')
@@ -668,7 +801,7 @@ facts.json 必填字段（AI 读图后填写的唯一交付物）：
   company         单位简称（标题用）company_full 总称（可空）
   line_dir        落点目录（默认 事业单位/待发布）
   brand/brand_dark 品牌色（取长图众数色）  date_tag/slug  文件名两段
-  deadline        "2026-11-13" 或 "公告未披露"（严禁推演）
+  deadline        "2026-11-13" / "公告未披露" / 原文滚动表述（招满即止、尽快投递、长期有效…）；严禁无据推演具体日期
   audience/positions/locations/apply  对象/岗位/地点/报名方式（一句话口径）
   title           成稿标题 ≤64 前21字带钩子    digest ≤120（四必含：截止/门槛/入口/差异）
   highlight_sub   划重点卡副题   highlight_items 4-5条（关键数字包<strong>）
@@ -689,7 +822,9 @@ def main():
     p = sub.add_parser('fetch'); p.add_argument('url'); p.add_argument('--dir', default='/tmp/wxwork'); p.set_defaults(fn=cmd_fetch)
     p = sub.add_parser('preflight'); p.add_argument('keyword'); p.add_argument('--db', default=None, help='可选：SQLite 数据库路径用于查重'); p.set_defaults(fn=cmd_preflight)
     p = sub.add_parser('facts-check'); p.add_argument('facts'); p.set_defaults(fn=cmd_facts_check)
-    p = sub.add_parser('gen'); p.add_argument('facts'); p.set_defaults(fn=cmd_gen)
+    p = sub.add_parser('gen'); p.add_argument('facts')
+    p.add_argument('--strict', action='store_true', help='真实排版探测到孤字即阻断（默认仅报警）')
+    p.set_defaults(fn=cmd_gen)
     p = sub.add_parser('cover', help='裁长图做封面（支持直接传 facts.json 自动提取配置与源图）')
     p.add_argument('img', help='长图文件路径 或 facts.json 路径')
     p.add_argument('--top', type=int, default=0)
@@ -697,7 +832,9 @@ def main():
     p.add_argument('--slug', default='tmp')
     p.add_argument('--line-dir', dest='line_dir', default=None, help='落点目录（默认当前目录 . 或自动取自 facts.json）')
     p.add_argument('--out', default=None)
-    p.add_argument('--auto', action='store_true', help='OCR 自动定位标题块，避免切字（推荐）')
+    p.add_argument('--auto', action='store_true', help='[旧] OCR 自动定位；艺术字会失败，推荐 --probe')
+    p.add_argument('--probe', action='store_true', help='[推荐] 像素行直方图定位标题块（艺术字可用）')
+    p.add_argument('--probe-h', dest='probe_h', type=int, default=1400, help='probe 探测高度，默认 1400px')
     p.set_defaults(fn=cmd_cover)
     p = sub.add_parser('reslice', help='把 fetch 的重叠切片重切为无重叠发布切片（发布前必跑）')
     p.add_argument('dir', help='fetch 的 --dir 工作目录')
