@@ -185,7 +185,7 @@ def main():
         sys.exit(1)
 
     # 中间产物按账号隔离，避免并发时封面/正文串号（默认 /tmp，此处显式指定）
-    os.environ["WX_RUN_DIR"] = os.path.join("/tmp", f"wxrun_{active_profile() or 'default'}")
+    os.environ["WX_RUN_DIR"] = os.environ.get("WX_RUN_DIR") or os.path.join("/tmp", f"wxrun_{active_profile() or 'default'}")
     os.makedirs(os.environ["WX_RUN_DIR"], exist_ok=True)
 
     print("=" * 60)
