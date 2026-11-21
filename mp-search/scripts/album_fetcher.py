@@ -166,7 +166,8 @@ def fetch_all_articles(
             break
         
         for article in article_list:
-            msg_info = article.get('msg_info', {})
+            # 2026-11 实测：新版接口返回扁平 article 对象；旧版嵌套在 msg_info，两者兼容
+            msg_info = article.get('msg_info') or article
             title = msg_info.get('title', '')
             url = msg_info.get('url', '')
             create_time = str(msg_info.get('create_time', ''))
@@ -189,7 +190,8 @@ def fetch_all_articles(
         # 更新游标
         if article_list:
             last_article = article_list[-1]
-            msg_info = last_article.get('msg_info', {})
+            # 同上：兼容扁平 / msg_info 嵌套两种返回形态
+            msg_info = last_article.get('msg_info') or last_article
             cursor = {
                 'msgid': str(msg_info.get('msgid', '')),
                 'itemidx': str(msg_info.get('itemidx', '')),
@@ -369,6 +371,39 @@ def fetch_album(
         'index_path': index_path,
         'status': 'success',
     }
+
+    # 同步写出 JSON 数据文件，便于程序化消费与增量比对
+    json_path = os.path.join(
+        os.path.dirname(index_path),
+        sanitize_filename(album_title) + '.json'
+    )
+    with open(json_path, 'w', encoding='utf-8') as f:
+        json.dump(result['articles'], f, ensure_ascii=False, indent=2)
+    result['json_file'] = json_path
+
+    return result
+
+
+class AlbumFetcher:
+    """mp_search.py CLI 使用的薄封装：把函数式接口适配成 CLI 期望的返回结构"""
+
+    def __init__(self, output_dir: str = './weixin-albums', batch_size: int = 20):
+        self.output_dir = output_dir
+        self.batch_size = min(batch_size, 20)
+
+    def fetch(self, url: str) -> Dict:
+        try:
+            r = fetch_album(url, self.output_dir, self.batch_size)
+            return {
+                'success': True,
+                'album_title': r.get('album_title', ''),
+                'account_name': '',
+                'total_count': r.get('total_articles', 0),
+                'index_file': r.get('index_path', ''),
+                'json_file': r.get('json_file', ''),
+            }
+        except Exception as e:
+            return {'success': False, 'error': str(e)}
 
 
 if __name__ == '__main__':
