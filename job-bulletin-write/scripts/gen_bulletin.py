@@ -33,7 +33,31 @@ import sys
 import os
 
 SKILL_DIR = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.expanduser('~/src/skills/mp-html/scripts'))
+
+
+def _find_mp_html():
+    """定位同级技能 mp-html 的 scripts 目录（2026-12-14 加，为在 Linux 上跑通）。
+
+    原实现写死 `~/src/skills/mp-html/scripts`，在容器/其他机器的技能布局下
+    直接 `ModuleNotFoundError: layout_kit`。改为按候选顺序探测：
+      ① 同级技能库（`<skills-root>/mp-html`）—— sparse-checkout / 整体克隆的常见布局
+      ② ~/.workbuddy/skills/
+      ③ ~/src/skills/                           —— 原硬编码路径，Mac 行为不变
+    找不到时返回 None，由调用方回退到原硬编码路径（保持旧报错信息不变）。
+    """
+    # __file__ = <skills-root>/job-bulletin-write/scripts/gen_bulletin.py
+    siblings = os.path.dirname(os.path.dirname(SKILL_DIR))
+    for base in (siblings,
+                 os.path.expanduser('~/.workbuddy/skills'),
+                 os.path.expanduser('~/src/skills')):
+        cand = os.path.join(base, 'mp-html', 'scripts')
+        if os.path.isdir(cand):
+            return cand
+    return None
+
+
+_MP_HTML_SCRIPTS = _find_mp_html() or os.path.expanduser('~/src/skills/mp-html/scripts')
+sys.path.insert(0, _MP_HTML_SCRIPTS)
 from layout_kit import Layout  # noqa: E402
 
 # 默认 B 线蓝；config 里给 BRAND/BRAND_DARK 可按主体官方 logo 众数色覆盖

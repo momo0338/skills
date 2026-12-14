@@ -45,10 +45,28 @@ class _Spec:
         return f"<BulletinSpec title={getattr(self, 'TITLE', '?')!r}>"
 
 
+def _find_mp_html_scripts():
+    """定位同级技能 mp-html 的 scripts 目录（2026-12-14 加，为在 Linux 上跑通）。
+
+    与 gen_bulletin._find_mp_html 同口径：同级技能库 → ~/.workbuddy/skills → ~/src/skills。
+    两处各留一份小函数而不抽公共模块，是为了避免「要先 import mp-html 才能找到 mp-html」
+    的鸡生蛋问题（本文件在 mp-html 尚未上 sys.path 时就要用这个路径）。
+    """
+    here = os.path.dirname(os.path.abspath(__file__))       # .../job-bulletin-write/scripts
+    siblings = os.path.dirname(os.path.dirname(here))       # .../<skills-root>
+    for base in (siblings,
+                 os.path.expanduser('~/.workbuddy/skills'),
+                 os.path.expanduser('~/src/skills')):
+        cand = os.path.join(base, 'mp-html', 'scripts')
+        if os.path.isdir(cand):
+            return cand
+    return None
+
+
 def _make_layout(brand, brand_dark):
     """构造与 gen_bulletin.build() 内完全同参的 Layout 实例。"""
     import sys
-    sys.path.insert(0, os.path.expanduser('~/src/skills/mp-html/scripts'))
+    sys.path.insert(0, _find_mp_html_scripts() or os.path.expanduser('~/src/skills/mp-html/scripts'))
     from layout_kit import Layout
     return Layout(brand=brand, brand_dark=brand_dark, bg_light='#EAF1F9',
                   border_light='#C5D5EA', faq_bg='#F7F8FA', faq_border='#E2E8F0')

@@ -26,7 +26,13 @@
 import re
 import os
 
-DEFAULT_CTA = '/Users/zhugx/codeup/obsidian/03-工作记录/码上职业/素材/组件/cta-客服码单码.html'
+_HERE = os.path.dirname(os.path.abspath(__file__))
+# CTA 素材放在技能内 `<mp-html>/素材/组件/` 时优先用它（2026-12-14 加，为在 Linux 上跑通）。
+# 素材不在 Git 里（含客服二维码），Mac 上仍在 Obsidian 工作区，故保留绝对路径回退——
+# 相对路径不存在 = Mac 原布局，行为与改动前完全一致。
+_LOCAL_CTA = os.path.normpath(os.path.join(_HERE, '..', '素材', '组件', 'cta-客服码单码.html'))
+DEFAULT_CTA = _LOCAL_CTA if os.path.exists(_LOCAL_CTA) else \
+    '/Users/zhugx/codeup/obsidian/03-工作记录/码上职业/素材/组件/cta-客服码单码.html'
 FONT_STACK = ("-apple-system,BlinkMacSystemFont,'Helvetica Neue','PingFang SC',"
               "'Hiragino Sans GB','Microsoft YaHei UI','Microsoft YaHei',Arial,sans-serif")
 
