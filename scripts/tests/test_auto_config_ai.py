@@ -63,21 +63,20 @@ def test_doudian_local_install_is_not_reported_as_pip_package(monkeypatch):
 
 
 def test_missing_local_cli_recommends_project_install_only(capsys):
-    missing = {"bins": ["dy-fanpai"], "pip": [], "npm": [], "env": []}
-    install_cmds = A.SKILL_DEPS["dy-fanpai"]["install_cmds"]
+    missing = {"bins": ["dy-doudian"], "pip": [], "npm": [], "env": []}
+    install_cmds = A.SKILL_DEPS["dy-doudian"]["install_cmds"]
 
-    A.print_deps_report("dy-fanpai", missing, install_cmds)
+    A.print_deps_report("dy-doudian", missing, install_cmds)
 
     output = capsys.readouterr().out
-    assert "cd dy-fanpai && pip install -e ." in output
-    assert "brew install ffmpeg" not in output
+    assert "cd dy-doudian && pip install -e ." in output
 
 
 def test_dry_run_treats_local_cli_as_pip_install():
-    missing = {"bins": ["dy-fanpai"], "pip": [], "npm": [], "env": []}
+    missing = {"bins": ["dy-doudian"], "pip": [], "npm": [], "env": []}
 
     installed_pip, installed_npm, failed = A.install_missing_deps(
-        "dy-fanpai", missing, dry_run=True,
+        "dy-doudian", missing, dry_run=True,
     )
 
     assert installed_pip == ["."]

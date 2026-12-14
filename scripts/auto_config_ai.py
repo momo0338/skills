@@ -121,6 +121,15 @@ SKILL_DEPS = {
     "open-kimi-ppt": {
         "bins": ["agent-browser"],
     },
+    "moli-webfetch": {
+        "bins": ["moli"],
+    },
+    "moli-websearch": {
+        "bins": ["moli"],
+    },
+    "moli-cdp-server": {
+        "bins": ["moli"],
+    },
     "opencli": {
         "bins": ["opencli"],
         "npm": ["@jackwener/opencli"],
@@ -128,9 +137,6 @@ SKILL_DEPS = {
         "install_cmds": {
             "npm": "npm install -g @jackwener/opencli",
         },
-    },
-    "macos-native-media-tools": {
-        "bins": ["swiftc"],
     },
     "yt-dlp": {
         "bins": ["yt-dlp", "ffmpeg"],
@@ -228,39 +234,12 @@ SKILL_DEPS = {
             "pip": "pip install requests",
         },
     },
-    "dev-resource-accelerator": {
-        "bins": ["git", "curl"],
-    },
-    "fengniao-search": {
-        "env": ["FN_API_KEY"],
-    },
-    "qibook-company-profile": {
-        "pip": ["requests"],
-        "env": ["QIBOOK_ACCESS_KEY", "QIBOOK_BASE_URL"],
-        "install_cmds": {
-            "pip": "pip install requests",
-        },
-    },
-    "qibook-company-wiki-deepresearch": {
-        "pip": ["requests"],
-        "env": ["QIBOOK_ACCESS_KEY", "QIBOOK_BASE_URL"],
-        "install_cmds": {
-            "pip": "pip install requests",
-        },
-    },
     "claude-real-video": {
         "bins": ["crv"],
         "pip": ["claude-real-video"],
         "pip_bins": {"crv": "claude-real-video[fast]"},
         "install_cmds": {
             "pip": 'pip install "claude-real-video[fast]"',
-        },
-    },
-    "whispercpp": {
-        "bins": ["whisper-cli", "ffmpeg", "tesseract"],
-        "brew_bins": ["whisper-cli", "ffmpeg", "tesseract"],
-        "install_cmds": {
-            "brew": "brew install whisper-cpp ffmpeg tesseract tesseract-lang",
         },
     },
     "analyze-viral-commerce-video": {
@@ -280,17 +259,6 @@ SKILL_DEPS = {
             "pip": "pip install videodl",
         },
     },
-    "dy-fanpai": {
-        "bins": ["dy-fanpai", "ffmpeg", "ffprobe"],
-        "pip": ["pydantic", "requests"],
-        "pip_bins": {"dy-fanpai": "."},
-        "pip_install": {"args": ["install", "-e", "."], "cwd": "dy-fanpai"},
-        "brew_bins": ["ffmpeg", "ffprobe"],
-        "install_cmds": {
-            "pip": "cd dy-fanpai && pip install -e .",
-            "brew": "brew install ffmpeg",
-        },
-    },
     "dy-doudian": {
         "bins": ["dy-doudian", "dy-doudian-mcp"],
         "pip": ["mcp", "httpx", "python-dotenv"],
@@ -308,6 +276,10 @@ SKILL_DEPS = {
     },
     "quarkpanso": {
         # 夸克盘搜资源搜索：scripts/search.py 只用 Python 标准库 urllib，无需第三方依赖
+        "bins": ["python3"],
+    },
+    "job-source-audit": {
+        # 招聘公众号原文采集/查重审计：pipeline.py 只用 Python 标准库；调研阶段用 mp-search 与 dsh 浏览器（均已在别处声明）
         "bins": ["python3"],
     },
 }

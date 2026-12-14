@@ -48,10 +48,8 @@ def main():
     # 数量不再硬编码：由 check_skill_sync 校验 磁盘/README/注册表 三方一致
     expected_skills = [
         "analyze-viral-commerce-video", "claude-real-video", "crawl4ai", "defuddle", "dy-cli",
-        "dy-doudian", "dy-fanpai",
-        "dev-resource-accelerator", "fengniao-search", "jina-reader", "lux", "opencli", "proxy",
-        "qibook-company-profile", "qibook-company-wiki-deepresearch", "scrapling",
-        "videodl", "yt-dlp", "zhihu-search",
+        "dy-doudian", "jina-reader", "lux", "opencli", "proxy",
+        "scrapling", "videodl", "yt-dlp", "zhihu-search",
     ]
     for es in expected_skills:
         test(f"  Skill '{es}' discovered", es in skill_names)
@@ -104,13 +102,6 @@ def main():
     zhihu_deps = parse_skill_md_deps(skill_path_map["zhihu-search"])
     test("zhihu-search parses bins from metadata", "python3" in zhihu_deps.get("bins", []),
          f"bins={zhihu_deps.get('bins', [])}")
-
-    # qibook-company-profile: has requirements.packages
-    qibook_deps = parse_skill_md_deps(skill_path_map["qibook-company-profile"])
-    test("qibook-company-profile parses pip from requirements", "requests" in qibook_deps.get("pip", []),
-         f"pip={qibook_deps.get('pip', [])}")
-    test("qibook-company-profile parses env vars", "QIBOOK_ACCESS_KEY" in qibook_deps.get("env", []),
-         f"env={qibook_deps.get('env', [])}")
 
     # scrapling: has pip install in markdown body
     scrapling_deps = parse_skill_md_deps(skill_path_map["scrapling"])
@@ -179,14 +170,6 @@ def main():
             test(f"  {sname}: deps check ran",
                  True,
                  f"missing={missing}" if not all_ok else "lux found" if lux_ok else "lux not in PATH (expected on Win)")
-        elif sname == "fengniao-search":
-            # 环境变量可存在或缺失；这里只验证非环境依赖没有误报。
-            test(f"  {sname}: env check ran",
-                 len(missing["bins"]) == 0 and len(missing["pip"]) == 0,
-                 f"env missing={missing.get('env', [])}")
-        elif sname in ("qibook-company-profile", "qibook-company-wiki-deepresearch"):
-            test(f"  {sname}: env check ran", len(missing["pip"]) == 0,
-                 f"env missing={missing.get('env', [])}")
         elif sname == "zhihu-search":
             test(f"  {sname}: env check ran", len(missing["pip"]) == 0,
                  f"env missing={missing.get('env', [])}")
