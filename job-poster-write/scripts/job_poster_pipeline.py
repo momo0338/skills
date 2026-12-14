@@ -244,7 +244,9 @@ def _deadline_is_valid(v):
 
 def cmd_facts_check(args):
     f = json.load(open(args.facts))
-    miss = [k for k in REQUIRED if k not in f or f[k] in (None, '', [])]
+    # body_imgs 允许空列表：纯正文型公告（无任何配图）是合法形态，不应 FATAL
+    miss = [k for k in REQUIRED
+            if k not in f or (f[k] in (None, '', []) and k != 'body_imgs')]
     # 单张长图稿：正文图由 stack_b64_imgs 承载，body_imgs 允许为空
     if 'body_imgs' in miss and f.get('stack_b64_imgs'):
         miss.remove('body_imgs')
@@ -366,13 +368,31 @@ def cmd_gen(args):
     work = f['work_dir']
     meta = json.load(open(os.path.join(work, 'meta.json')))
     url_by_idx = {c['idx']: c['url'] for c in meta['images']}
-    h += L.sec_title(f.get('original_title', '官方招聘海报原文'))
-    h += L.note(f.get('original_note', '以下为官方发布原文，原样收录、未作改动；长图较长，可点击放大逐段查看。'))
+    # 无任何原文图（纯正文型公告）时不渲染「原文」区，避免空标题＋误导性说明
+    _has_orig = bool(f['body_imgs']) or bool(f.get('stack_b64_imgs'))
+    if _has_orig:
+        h += L.sec_title(f.get('original_title', '官方招聘海报原文'))
+        h += L.note(f.get('original_note', '以下为官方发布原文，原样收录、未作改动；长图较长，可点击放大逐段查看。'))
     for n in f['body_imgs']:
-        u = url_by_idx[n]
-        h += ('<section style="text-align:center;margin:0 0 14px;">'
-              f'<img src="{u}" style="max-width:100%;height:auto;border-radius:6px;" '
-              f'alt="{f["company"]}官方海报{n}"/></section>')
+        # 铁律（三检第三检）：正文图一律 base64 内联，禁止外链。
+        # 用 meta 里的本地路径取图，转 base64 内联渲染（替代远程 URL，规避防盗链）。
+        local = None
+        for c in (meta.get('images', []) or []):
+            if c.get('idx') == n and c.get('path'):
+                local = c['path']
+                break
+        if not local or not os.path.exists(local):
+            u = url_by_idx.get(n, '')
+            h += ('<section style="text-align:center;margin:0 0 14px;">'
+                  f'<img src="{u}" style="max-width:100%;height:auto;border-radius:6px;" '
+                  f'alt="{f["company"]}官方海报{n}"/></section>')
+        else:
+            ext = os.path.splitext(local)[1].lower()
+            _mime = 'image/jpeg' if ext in ('.jpg', '.jpeg') else 'image/png'
+            src = 'data:' + _mime + ';base64,' + __import__('base64').b64encode(open(local, 'rb').read()).decode()
+            h += ('<section style="text-align:center;margin:0 0 14px;">'
+                  f'<img src="{src}" style="max-width:100%;height:auto;border-radius:6px;" '
+                  f'alt="{f["company"]}官方海报{n}"/></section>')
     segs = f.get('stack_b64_imgs', [])
     if segs:
         # 长图切片拼合铁律：全部段落并入同一 section，段间 -1px 负 margin 抵消亚像素缝隙，

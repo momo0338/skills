@@ -175,7 +175,12 @@ swift scripts/vision_ocr.swift <图片> [--json]     # 2000px 切片约 0.2-0.3s
 ⚠️ 整张 9000px+ 长图直接 OCR 会被降采样严重漏检（9149px 只出 28 行），**必须先按 2000px 切段**。
 
 ### ⑤-d 发布切片重切（`reslice`，发布前必跑 ⚠️）
-`fetch` 的 `images/segs/*.png` 是**给 AI 读图用的**，每段尾部多带 60px 重叠（防整行切断）。直接塞进 `stack_b64_imgs` 发布，接缝会**重复约 22px 内容**（375px 视图），表现为文字重影/断层。发布前一律重切：
+
+> 🔴 **适用范围（2026-12-08 中建二局华南公司篇踩坑新增）：只有「单张超长图切成多段」才需要 reslice；多图海报流（meta form 虽判 long，但正文是 N 张独立图 img_02..img_06）⛔ 禁止直接跑 reslice。**
+> 原因：`reslice` 只认**一张主图**，会把 facts 里准备好的全部 `stack_b64_imgs` **覆盖成「主图 2 段 + 1 张附加图」**，其余独立图（招聘专业/工作地点/培养体系等核心内容）全部丢失，且不会报错。本篇实测：9 张图被覆盖成 3 张，推送前靠 preview 才发现。
+> **正确做法**：多图海报流直接用 `images/img_02.png`…`img_06.png` 原始独立图填入 `stack_b64_imgs`（独立图之间无 60px 重叠，本就无需重切），不要跑 reslice。判别：看 `images/` 下有多张 `img_NN.png`（>1 张有效内容图）即为多图流。
+
+`fetch` 的 `images/segs/*.png` 是**给 AI 读图用的**，每段尾部多带 60px 重叠（防整行切断）。直接塞进 `stack_b64_imgs` 发布，接缝会**重复约 22px 内容**（375px 视图），表现为文字重影/断层。单张长图发布前一律重切：
 ```bash
 python3 scripts/job_poster_pipeline.py reslice /tmp/wxwork_<单位名> --facts /tmp/wxwork_<单位名>/facts.json
 # 产出 images/publish/seg_01..N.jpg（严格 step 无重叠 + JPEG q86），并自动回写 facts 的 stack_b64_imgs
