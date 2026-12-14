@@ -49,3 +49,11 @@ werss/benke_univ_search_progress.csv
 werss/市级国资委_公众号清单.csv
 werss/市级国资委_未找到城市.csv
 werss/本科就业中心_订阅清单.csv
+
+# 生成型分析数据 / 临时缓存（不入库）
+mp-search/data/tmp/
+bulletin-write/scripts/data/
+werss/data_analysis_employment.json
+werss/data_good147_biz.json
+werss/就业中心号_近30天质量分析_655.csv
+werss/高质量招聘号147_含biz.csv
