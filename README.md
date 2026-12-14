@@ -1,6 +1,6 @@
 # Momo Skills Core Library (AI Agent 技能库)
 
-> 包含 **52 个通用与专项 AI Agent 技能**，覆盖大模型自主浏览器操作、全站深度爬虫、网页正文提取、智能视频看懂抽帧、媒体音视频下载、万站 CLI 操作、抖音专项 CLI、抖音「我的」个人数据整理、抖音带货翻拍、抖音小店经营数据、千川投流决策、研发资源加速、网络代理管理、企业情报深度调研、微信公众号采集与管理（WeRSS）、本地视频语音转写、GitHub 仓库深度数据调研、公众号技术专栏自动化采写、本地 xlsx 数据治理与安全迁移、**医院招聘图文（job-hospital-write）**、**官方公告重排（job-bulletin-write）**、**长图海报转排版（job-poster-write）**、**教育招聘图文（job-school-write）**等场景。
+> 包含 **49 个通用与专项 AI Agent 技能**，覆盖大模型自主浏览器操作、全站深度爬虫、网页正文提取、智能视频看懂抽帧、媒体音视频下载、万站 CLI 操作、抖音专项 CLI、抖音「我的」个人数据整理、抖音小店经营数据、千川投流决策、网络代理管理、微信公众号采集与管理（WeRSS）、GitHub 仓库深度数据调研、公众号技术专栏自动化采写、本地 xlsx 数据治理与安全迁移、**医院招聘图文（job-hospital-write）**、**官方公告重排（job-bulletin-write）**、**长图海报转排版（job-poster-write）**、**教育招聘图文（job-school-write）**、**面向 AI 智能体的无头浏览器（Moli：抓取 / 搜索 / CDP 自动化）**等场景。
 
 ---
 
@@ -9,12 +9,10 @@
 | 技能名称 | 目录路径 | 核心用途 | 主要依赖 / 接口 |
 |---------|---------|---------|----------------|
 | **[claude-real-video](./claude-real-video)** | `claude-real-video/` | 智能视频看懂与抽帧（场景检测变动抽帧、去重、3x3网格拼图、Whisper转写） | `claude-real-video`, `ffmpeg` |
-| **[whispercpp](./whispercpp)** | `whispercpp/` | 本地视频批量语音转写 + 画面 OCR 融合纠错（ffmpeg 提音频 + whisper.cpp large-v3-turbo GPU 加速，术语提示词、跳过无关文件、时间戳转写稿；tesseract OCR 提取画面文字线索，LLM 交叉修正同音错字；macOS/Windows 双平台原生运行） | `whisper-cpp`(brew/macOS) 或官方预编译包(Windows), `ffmpeg`, `tesseract`(可选), ggml-large-v3-turbo 模型 |
 | **[opencli](./opencli)** | `opencli/` | 万站合一 CLI 工具（覆盖抖音、知乎、B站、YouTube、小红书、雪球等 164 站点 + 10 桌面应用） | Node.js, `@jackwener/opencli`, Chrome Extension |
 | **[dy-cli](./dy-cli)** | `dy-cli/` | 抖音全功能 CLI 工具（搜索、无水印音视频/图文下载、热榜 Top 50、点赞/评论/收藏互动、发布与数据分析） | Python `dy-cli` |
 | **[dy-wode](./dy-wode)** | `dy-wode/` | 抖音「我的」个人数据整理（登录态下采集喜欢/收藏/观看历史/稍后再看/私信视频，批量取点赞/评论/收藏/转发统计，输出 Markdown/CSV/JSON/Excel 表格；逐分类缓存与中断续跑） | Python `dy-cli`, `openpyxl`, ego lite（ego-browser） |
 | **[proxy](./proxy)** | `proxy/` | 代理池获取与管理工具（实时同步 `momo0338/proxy` 节点，支持 HTTP/SOCKS5 轮换、延迟测试与环境变量导出） | Python `proxy_manager.py`, GitHub raw |
-| **[dev-resource-accelerator](./dev-resource-accelerator)** | `dev-resource-accelerator/` | 公开 GitHub 仓库、Release、Raw 与归档的镜像优先访问、自动回退和安全拦截 | Python, `git`, `curl` |
 | **[yt-dlp](./yt-dlp)** | `yt-dlp/` | 全能音视频下载（最高画质/音质、字幕提取、播放列表批处理、Cookie 认证） | `yt-dlp`, `ffmpeg` |
 | **[scrapling](./scrapling)** | `scrapling/` | 本地网页正文提取（Fast/Stealth 无头双模式，自动修复懒加载图片 `data-src`） | Python `scrapling`, `html2text`, `browserforge` |
 | **[jina-reader](./jina-reader)** | `jina-reader/` | 云端网页转 Markdown 工具（零本地依赖，支持 AI 图片描述与 Token 过滤） | HTTP API (`r.jina.ai`) |
@@ -25,17 +23,13 @@
 | **[lux](./lux)** | `lux/` | 多平台视频下载 CLI（YouTube、Bilibili、抖音、TikTok 等） | Homebrew `lux`, `ffmpeg` |
 | **[mp-search](./mp-search)** | `mp-search/` | 微信公众号文章极速检索与采集（原生官方短链、全维度互动数据与对比表格） | Python `requests`, 微信搜一搜 |
 | **[werss](./werss)** | `werss/` | 微信公众号 RSS 订阅与文章同步管理（基于 WeRSS API，支持一键订阅公众号、管理 RSS/Atom 源与文章拉取） | Python（标准库）, WeRSS API |
-| **[fengniao-search](./fengniao-search)** | `fengniao-search/` | 风鸟企业与风险情报检索（工商信息、司法风险、经营异常、股东背景等） | Node.js `tool.mjs`, 风鸟 API |
 | **[zhihu-search](./zhihu-search)** | `zhihu-search/` | 知乎内容搜索工具 | Python `zhihu-search.py`, 知乎 API |
 | **[zhihu-global-search](./zhihu-global-search)** | `zhihu-global-search/` | 知乎全网搜索工具 | Python `zhihu-global-search.py`, 知乎 API |
 | **[zhihu-hot](./zhihu-hot)** | `zhihu-hot/` | 知乎热榜获取工具 | Python `zhihu-hot.py`, 知乎 API |
 | **[zhihu-publish](./zhihu-publish)** | `zhihu-publish/` | 知乎专栏文章发布（Markdown→富文本、Edge 自动化、排版验证与链接回填） | Node.js, Edge, zhihu-automation-skill |
 | **[zhihu-save](./zhihu-save)** | `zhihu-save/` | 知乎文章保存至本地 vault（opencli 下载 + 文章分类 + frontmatter 生成） | `opencli`, 知乎文章 URL |
-| **[qibook-company-profile](./qibook-company-profile)** | `qibook-company-profile/` | 企书企业/人员组合查询工具 | Python `combined_query.py`, 企书 API |
-| **[qibook-company-wiki-deepresearch](./qibook-company-wiki-deepresearch)** | `qibook-company-wiki-deepresearch/` | 企书企业百科深度调研与结构化报告生成工具 | Python `skill_runner.py`, 企书 API |
 | **[analyze-viral-commerce-video](./analyze-viral-commerce-video)** | `analyze-viral-commerce-video/` | 带货视频证据化结构拆解（本地视频/链接/截图输入，抽帧+转写+宣称证据矩阵，输出结构化拆解报告） | Python `PIL`, `ffmpeg`, `whisper`(可选) |
 | **[videodl](./videodl)** | `videodl/` | 多平台视频下载 CLI（URL 直下，支持指定平台过滤与保存目录） | Python `videodl` |
-| **[dy-fanpai](./dy-fanpai)** | `dy-fanpai/` | 抖音带货视频翻拍（参考视频反推、规划人审、即梦/Ark/小云雀生成、音频/装配/质检、字幕与剪映草稿交付，四闸口+费用硬上限） | Python `dy-fanpai`, `ffmpeg`, `ffprobe` |
 | **[dy-doudian](./dy-doudian)** | `dy-doudian/` | 抖音小店（抖店）经营数据工具与 MCP Server（订单/商品/评价/直播/账单只读查询，access_token 自动刷新） | Python `mcp`, `httpx`, 抖店开放平台 API |
 | **[dy-qianchuan](./dy-qianchuan)** | `dy-qianchuan/` | 巨量千川投流日报与策略调整（真实ROI/保本ROI、素材12维评分+四分类、账号类型诊断、掉量排查、ROI四层漏斗、HTML看板+每日操作清单） | Python `requests`, `pyyaml`, 千川开放平台 API |
 | **[gh-research](./gh-research)** | `gh-research/` | GitHub 开源项目深度数据调研（秒级抽取实时 Stars/Forks/Release 版本/多语言分布/README 核心功能提炼） | `gh` (GitHub CLI) |
@@ -54,12 +48,15 @@
 | **[job-school-write](./job-school-write)** | `job-school-write/` | 教育系统（学校）招聘图文引擎（幼儿园→高校；**另设教育招聘 7 段骨架**，不套 job-write；内建长期招聘「招满即止」vs 定期截止**两种窗口形态判别**、省属 **14 列岗位表模板**解析、高校**年龄四档**与应届生·择业期定义、**四段式报名时间轴**、教育类合规红线、封面校徽**取色四级兜底**；自带 `verify_school_draft.py` 四道门禁含**数字门禁**） | `job-write`, `mp-html`, `mp-publish` |
 | **[job-bulletin-write](./job-bulletin-write)** | `job-bulletin-write/` | **官方公告重排引擎**：公告原文一字不改只做拆段加粗，前后加划重点/三宫格/岗位表(附件逐行守恒核)/FAQ/CTA；数据驱动 config 填空生成，内建原文守恒机检＋禁空 span/section 配平断言，九步流水线含补台账、显式摘要与状态回填 | `mp-html`, `job-write`, `mp-publish` |
 | **[job-poster-write](./job-poster-write)** | `job-poster-write/` | 全文海报/长图类招聘公告转排版（七步零 Token 排版流水线，智能分段、查重比对、事实萃取、HTML排版防缝拼合与草稿直推） | `PIL`, `mp-html`, `mp-publish` |
-| **[macos-native-media-tools](./macos-native-media-tools)** | `macos-native-media-tools/` | macOS 原生素材处理四件套（离线零依赖：PDF 转高清 PNG、中文 OCR 文本识别、代码绘图、二维码检测） | macOS `swiftc`, Vision, AppKit |
 | **[mp-html](./mp-html)** | `mp-html/` | 微信公众号原生方言排版规范与组件库（强制 section、禁 position、对话气泡/引言框/斑马纹表格） | HTML/CSS（无外部依赖） |
 | **[mp-ops](./mp-ops)** | `mp-ops/` | 公众号运营数据一体化：刷新发表记录（后台接口）/ 12 维量化分析（粉丝曲线·公域放大倍数·标题特征·稳健性复核）/ 搜一搜数据（独立数据中心 `wsad.weixin.qq.com` + 单篇渠道构成）/ 生成自包含 HTML 报告（ECharts 内联）/ 发布后归档勾稽（三态清单）/ 单号每日流量复盘口径（references/）。**跑公众号数据一律先调本技能**；⛔ 写稿类技能不含数据分析 | Python（标准库）, `GZH_*` 环境变量 |
 | **[mp-publish](./mp-publish)** | `mp-publish/` | 微信公众号内容中台（草稿·发布·数据分析三模块）：排版稿直推草稿箱（HTML→微信 CDN 转存→draft/add，原生方言校验 + 长尾 SEO）+ 草稿增删改查与备份回滚 + 发布提交与状态跟踪 + 用户/图文/消息/接口四类数据分析（21 个 datacube 接口，跨度自动分段） | Python（标准库）, `curl`, 微信草稿·发布·数据 API, WX_APPID/WX_APPSECRET |
 | **[mp-save](./mp-save)** | `mp-save/` | 公众号文章保存至本地 vault（opencli 下载） | `opencli`, 微信文章 URL |
+| **[job-source-audit](./job-source-audit)** | `job-source-audit/` | 招聘公众号原文采集：按名单源头（可翻页名录页 URL 或单位清单）批量找各单位 2027 届校招的官方公众号原文（mp.weixin.qq.com/s/...），按单位专名对内容流水线 db 查重剔除写过稿的，产出表格 + 一行一条链接清单。只要自有官方号原文（反查 nickname），中介/高校/国聘/转载站全剔除，无公众号的单独列官网源；§零约定工作目录/临时文件/收尾清理/技能回填，`pipeline.py` 的 init/cleanup 子命令带路径护栏 | Python（标准库 `scripts/pipeline.py` 做 init/dedup/render/cleanup）, `mp-search`（content 反查主体）, dsh 浏览器（名单抓取与原文页） |
 | **[open-kimi-ppt](./open-kimi-ppt)** | `open-kimi-ppt/` | 演示文稿（PPT/PPTX）创建、编辑、复刻与导出（Moonshot PPTD 中间格式 + 浏览器端 PPTX writer，交付 PPTD 项目文件夹与内嵌字体的 .pptx） | Python 3（标准库）, `agent-browser` |
+| **[moli-webfetch](./moli-webfetch)** | `moli-webfetch/` | 用 Moli 抓取实时 JS 渲染页面：Markdown / 语义树 / JSON / 截图 / PDF 输出，按页面选等待策略，按需开启布局 | `moli` CLI |
+| **[moli-websearch](./moli-websearch)** | `moli-websearch/` | 用 Moli 关键词与以图搜图，多引擎并发并抓来源页核验 | `moli` CLI |
+| **[moli-cdp-server](./moli-cdp-server)** | `moli-cdp-server/` | 启动 Moli CDP 服务端（127.0.0.1:9222），供 Playwright / Puppeteer / 裸 CDP 连接做多步自动化 | `moli` CLI, Playwright |
 
 ---
 
