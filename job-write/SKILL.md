@@ -343,7 +343,7 @@ print('❌ 官方披露但稿内缺失:', miss or '无')
 ⚠️ **PDF 附件里的表格：OCR 必串行，必须目检原图重建（2026-09-28 国网青海行程 PDF 实测）**
 官方招聘公告的宣讲行程常挂 PDF 附件。处理链：`ego-browser` 页面内 `fetch(url,{credentials:'include'})`
 → `arrayBuffer` → 分片 `btoa`（CHUNK 0x8000，**大文件必须分片否则爆栈**）→ `Buffer.from(b64,'base64')` 落盘
-→ `macos-native-media-tools` 的 `p2p.swift` 渲染 PNG → `ocr.swift` Vision OCR。
+→ 将 PDF 渲染为高清 PNG 并执行 OCR 识别（原 `macos-native-media-tools` 技能已移除，可按需改用其他本地 PDF 转图与 OCR 工具）。
 🔥 **两个实测坑**：① PDF **有文本层但 `BT` 计数为 0**，`pypdf` 类方案提不出东西，别在那边耗时间，直接渲染+OCR；
 ② **Vision OCR 对表格会串行**——本次把「四川大学 / 9月24日 / 上午9:00」错位到别行、联系人跨行溢出、日期与站点错位，
 **直接采信 OCR 会写错日期**。✅ **正确做法：OCR 拿初稿 → `Read` 工具打开渲染出的 PNG 逐行目检 → 手工重建结构化数据模块 → 跑 `__main__` 自检
